@@ -7,8 +7,8 @@ public class BuzzyConfig {
 
     public static boolean ENABLE_DASHBOARD_TELEMETRY = false;
 
-    public static double SHOOTER_TARGET_RPM = 2350.0;
-    public static double SHOOTER_KF_VOLTS = 5.25;
+    public static double SHOOTER_TARGET_RPM = 2850.0;
+    public static double SHOOTER_KF_VOLTS = 6.25;
 
     public static double SHOOTER_KP = 0.007;
 
@@ -17,6 +17,16 @@ public class BuzzyConfig {
     public static double FEEDER_VOLTS = 5.0;
     public static int FEEDER_DURATION_MILLIS = 125;
 
+    public static boolean INTAKE_HAS_ARMS = true;
+
+    public static int INTAKE_FLICK_TIME_MILLIS = 250;
+    public static double INTAKE_ARM_LEFT_IN_POSITION = 0.0;
+
+    public static double INTAKE_ARM_LEFT_FLICK_POSITION = 0.32;
+    public static double INTAKE_ARM_LEFT_OUT_POSITION = 0.52;
+    public static double INTAKE_ARM_RIGHT_IN_POSITION = 0.82;
+    public static double INTAKE_ARM_RIGHT_FLICK_POSITION = 0.52;
+    public static double INTAKE_ARM_RIGHT_OUT_POSITION = 0.32;
     public static double INTAKE_VOLTS = 9.0;
 
     public static double SHOOTER_COUNTS_PER_REV = 28.0;

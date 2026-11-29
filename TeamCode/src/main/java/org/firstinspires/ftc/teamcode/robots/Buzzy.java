@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode.robots;
 
 import com.qualcomm.robotcore.hardware.CRServo;
+import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.Gamepad;
@@ -25,6 +26,8 @@ public final class Buzzy {
 
     private final CRServo sideIntakeRight;
     private final CRServo sideIntakeLeft;
+    private final Servo intakeArmRight;
+    private final Servo intakeArmLeft;
     private final ElapsedTime feederRunTime = new ElapsedTime();
     private double currentRpm;
     private double previousRpm;
@@ -40,14 +43,23 @@ public final class Buzzy {
     private long previousUpdateTime;
 
     private long updateDeltaTime;
+    private ElapsedTime flickTimer = new ElapsedTime();
+    private boolean flickPositionOut = false;
 
 
     public Buzzy(HardwareMap hardwareMap) {
         shooterMotor = hardwareMap.get(DcMotorEx.class, "shooter");
         shooterMotor.setDirection(DcMotor.Direction.FORWARD);
         feederServo = hardwareMap.get(CRServo.class, "shooterFeed");
-        sideIntakeRight = hardwareMap.get(CRServo.class, "rightSideIntake");
-        sideIntakeLeft = hardwareMap.get(CRServo.class, "leftSideIntake");
+        if (BuzzyConfig.INTAKE_HAS_ARMS) {
+            intakeArmRight = hardwareMap.get(Servo.class, "rightSideIntake");
+            intakeArmLeft = hardwareMap.get(Servo.class, "leftSideIntake");
+            sideIntakeRight = sideIntakeLeft = null;
+        } else {
+            sideIntakeRight = hardwareMap.get(CRServo.class, "rightSideIntake");
+            sideIntakeLeft = hardwareMap.get(CRServo.class, "leftSideIntake");
+            intakeArmRight = intakeArmLeft = null;
+        }
         intakeMotor = hardwareMap.get(DcMotor.class, "intake");
         driveSubsystem = DriveSubsystem.autoDetectDriveSubsystem(hardwareMap);
         voltageCalculator = new PowerVoltageCalculator(hardwareMap.voltageSensor);
@@ -118,9 +130,31 @@ public final class Buzzy {
 
     public void setIntakeVolts(double volts) {
         intakeMotor.setPower(voltageCalculator.voltageToPower(volts));
-        double sidePower = (volts != 0.0) ? 1.0 : 0.0;
-        sideIntakeRight.setPower(sidePower);
-        sideIntakeLeft.setPower(sidePower);
+        if (BuzzyConfig.INTAKE_HAS_ARMS) {
+            if (volts != 0.0) {
+                intakeArmRight.setPosition(BuzzyConfig.INTAKE_ARM_RIGHT_OUT_POSITION);
+                intakeArmLeft.setPosition(BuzzyConfig.INTAKE_ARM_LEFT_OUT_POSITION);
+            } else {
+                intakeArmRight.setPosition(BuzzyConfig.INTAKE_ARM_RIGHT_IN_POSITION);
+                intakeArmLeft.setPosition(BuzzyConfig.INTAKE_ARM_LEFT_IN_POSITION);
+            }
+        } else {
+            double sidePower = (volts != 0.0) ? 1.0 : 0.0;
+            sideIntakeRight.setPower(sidePower);
+            sideIntakeLeft.setPower(sidePower);
+        }
+    }
+
+    public void intakeFlowerFlick() {
+        if (!BuzzyConfig.INTAKE_HAS_ARMS) {
+            return;
+        }
+        if (flickTimer.milliseconds() > BuzzyConfig.INTAKE_FLICK_TIME_MILLIS) {
+            flickPositionOut = !flickPositionOut;
+            flickTimer.reset();
+        }
+        intakeArmRight.setPosition(flickPositionOut ? BuzzyConfig.INTAKE_ARM_RIGHT_OUT_POSITION : BuzzyConfig.INTAKE_ARM_RIGHT_FLICK_POSITION);
+        intakeArmLeft.setPosition(flickPositionOut ? BuzzyConfig.INTAKE_ARM_LEFT_OUT_POSITION : BuzzyConfig.INTAKE_ARM_LEFT_FLICK_POSITION);
     }
 
     public boolean isIntakeRunning() {
@@ -128,9 +162,7 @@ public final class Buzzy {
     }
 
     public void intakeStop() {
-        intakeMotor.setPower(0);
-        sideIntakeLeft.setPower(0);
-        sideIntakeRight.setPower(0);
+        setIntakeVolts(0.0);
     }
 
     public void intakePullIn() {

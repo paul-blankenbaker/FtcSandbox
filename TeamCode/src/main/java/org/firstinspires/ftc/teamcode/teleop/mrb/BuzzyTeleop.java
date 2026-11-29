@@ -51,7 +51,11 @@ public class BuzzyTeleop extends OpMode {
     private void updateIntakeControl() {
         // Currently, you can stop it with either button, but this means to reverse the direction
         // requires 2 clicks - need to decide if that's a good approach or not
-        if (gamepad1.leftBumperWasPressed()) {
+        if (gamepad1.a) {
+            robot.intakeFlowerFlick();
+        } else if (gamepad1.aWasReleased()) {
+            robot.intakePullIn();
+        } else if (gamepad1.leftBumperWasPressed()) {
             if (robot.isIntakeRunning()) {
                 robot.intakeStop();
             } else {
