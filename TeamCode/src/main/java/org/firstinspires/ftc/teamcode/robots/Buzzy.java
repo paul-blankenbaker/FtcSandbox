@@ -10,13 +10,15 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.teamcode.drive.DriveSubsystem;
+import org.firstinspires.ftc.teamcode.shooter.ShooterSubsystem;
 import org.firstinspires.ftc.teamcode.utils.PowerVoltageCalculator;
 
 /**
  * The 2026-2027 starter bot with intake on opposite side of shooter.
  */
-public final class Buzzy {
+public final class Buzzy implements ShooterSubsystem {
 
+    public enum FlowerBarPosition { UP, DOWN }
     private final DcMotorEx shooterMotor;
     private final DcMotor intakeMotor;
 
@@ -43,15 +45,16 @@ public final class Buzzy {
     private long previousUpdateTime;
 
     private long updateDeltaTime;
-    private ElapsedTime flickTimer = new ElapsedTime();
+    private final ElapsedTime flickTimer = new ElapsedTime();
     private boolean flickPositionOut = false;
 
+    private FlowerBarPosition flowerBarPosition = FlowerBarPosition.UP;
 
     public Buzzy(HardwareMap hardwareMap) {
         shooterMotor = hardwareMap.get(DcMotorEx.class, "shooter");
         shooterMotor.setDirection(DcMotor.Direction.FORWARD);
         feederServo = hardwareMap.get(CRServo.class, "shooterFeed");
-        if (BuzzyConfig.INTAKE_HAS_ARMS) {
+        if (BuzzyConfig.INTAKE_HAS_FLOWER_BAR) {
             intakeArmRight = hardwareMap.get(Servo.class, "rightSideIntake");
             intakeArmLeft = hardwareMap.get(Servo.class, "leftSideIntake");
             sideIntakeRight = sideIntakeLeft = null;
@@ -73,7 +76,7 @@ public final class Buzzy {
         updateDeltaTime = updateTime - previousUpdateTime;
         voltageCalculator.update();
         previousRpm = currentRpm;
-        currentRpm = shooterMotor.getVelocity() / BuzzyConfig.SHOOTER_COUNTS_PER_REV * 60.0;
+        currentRpm = getShooterRPM();
         updateShooterPid();
         previousUpdateTime = updateTime;
         if (feederRunTimeMillis > 0 && feederRunTime.milliseconds() >= feederRunTimeMillis) {
@@ -130,31 +133,30 @@ public final class Buzzy {
 
     public void setIntakeVolts(double volts) {
         intakeMotor.setPower(voltageCalculator.voltageToPower(volts));
-        if (BuzzyConfig.INTAKE_HAS_ARMS) {
-            if (volts != 0.0) {
-                intakeArmRight.setPosition(BuzzyConfig.INTAKE_ARM_RIGHT_OUT_POSITION);
-                intakeArmLeft.setPosition(BuzzyConfig.INTAKE_ARM_LEFT_OUT_POSITION);
-            } else {
-                intakeArmRight.setPosition(BuzzyConfig.INTAKE_ARM_RIGHT_IN_POSITION);
-                intakeArmLeft.setPosition(BuzzyConfig.INTAKE_ARM_LEFT_IN_POSITION);
-            }
-        } else {
+        if (!BuzzyConfig.INTAKE_HAS_FLOWER_BAR) {
             double sidePower = (volts != 0.0) ? 1.0 : 0.0;
             sideIntakeRight.setPower(sidePower);
             sideIntakeLeft.setPower(sidePower);
         }
     }
 
-    public void intakeFlowerFlick() {
-        if (!BuzzyConfig.INTAKE_HAS_ARMS) {
-            return;
+    public void setFlowerBarPosition(FlowerBarPosition position) {
+        flowerBarPosition = position;
+        if (flowerBarPosition == FlowerBarPosition.DOWN) {
+            intakeArmRight.setPosition(BuzzyConfig.INTAKE_ARM_RIGHT_UP_POSITION);
+            intakeArmLeft.setPosition(BuzzyConfig.INTAKE_ARM_LEFT_UP_POSITION);
+        } else {
+            intakeArmRight.setPosition(BuzzyConfig.INTAKE_ARM_RIGHT_DOWN_POSITION);
+            intakeArmLeft.setPosition(BuzzyConfig.INTAKE_ARM_LEFT_DOWN_POSITION);
         }
-        if (flickTimer.milliseconds() > BuzzyConfig.INTAKE_FLICK_TIME_MILLIS) {
-            flickPositionOut = !flickPositionOut;
-            flickTimer.reset();
-        }
-        intakeArmRight.setPosition(flickPositionOut ? BuzzyConfig.INTAKE_ARM_RIGHT_OUT_POSITION : BuzzyConfig.INTAKE_ARM_RIGHT_FLICK_POSITION);
-        intakeArmLeft.setPosition(flickPositionOut ? BuzzyConfig.INTAKE_ARM_LEFT_OUT_POSITION : BuzzyConfig.INTAKE_ARM_LEFT_FLICK_POSITION);
+    }
+
+    public void toggleFlowerBarPosition() {
+        setFlowerBarPosition(flowerBarPosition == FlowerBarPosition.UP ? FlowerBarPosition.DOWN : FlowerBarPosition.UP);
+    }
+
+    public FlowerBarPosition getFlowerBarPosition() {
+        return flowerBarPosition;
     }
 
     public boolean isIntakeRunning() {
@@ -192,6 +194,7 @@ public final class Buzzy {
         telemetry.addData("Shooter RPM", "%.1f", currentRpm);
         boolean locked = (shooterInRangeCount > 3);
         telemetry.addData("Shooter Locked", locked);
+        telemetry.addData("Flower Bar", flowerBarPosition);
 
         if (BuzzyConfig.ENABLE_DASHBOARD_TELEMETRY) {
             telemetry.addData("Shooter RPM Error", "%.0f", currentShooterError, "%.3f");
@@ -284,15 +287,15 @@ public final class Buzzy {
         double p = currentShooterError * BuzzyConfig.SHOOTER_KP;
 
         // Compute derivative in terms of change of error per second (maybe we should do it in
-        // terms of milliseconds - you need very very small Kd values)
+        // terms of milliseconds - you need very, very small Kd values)
         double dt = (updateDeltaTime * 1e-9);
         double d = BuzzyConfig.SHOOTER_KD * (currentShooterError - previousShooterError) / dt;
 
         // We don't really want to wait on I in PIDF to accumulate, so we don't use it and leave it at 0
         double i = 0;
 
-        // Join the PIDF terms together to form the final output voltage and range check
-        // (When tuning, start with Kp, Kd, and Ki set to 0, get Kf so until the output RPM
+        // Join the PIDF terms together to form the final output voltage and range check.
+        // When tuning, start with Kp, Kd, and Ki set to 0, get Kf so until the output RPM
         // matches what you want, then introduce some Kp to get there more quickly. You may
         // not need Kd unless you have oscillation issues in order to keep it quick. You
         // shouldn't need I at all as it takes time to accumulate and may be too slow to help
@@ -311,5 +314,15 @@ public final class Buzzy {
         intakeStop();
         stopFeeder();
         setDrivePower(0, 0);
+    }
+
+    @Override
+    public double getShooterRPM() {
+        return shooterMotor.getVelocity() / BuzzyConfig.SHOOTER_COUNTS_PER_REV * 60.0;
+    }
+
+    @Override
+    public void setFeederPower(double power) {
+        feederServo.setPower(power);
     }
 }

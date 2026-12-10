@@ -14,15 +14,15 @@ import com.acmerobotics.dashboard.config.Config;
 public class BuzzyAutonConfig {
     public static double driveStraightVolts = 6.0;
     public static double driveSpinVolts = 7.0;
-    public static double driveAwayFromWallSecondsLeavePark = 0.75;
-    public static double turnTowardsLoadingZoneSecondsLeavePark = 0.75;
+    public static double driveAwayFromWallSecondsLeavePark = 0.5;
+    public static double turnTowardsLoadingZoneSecondsLeavePark = 0.52;
 
     public static double shotAttempts = 6;
 
-    public static double shootParkDriveAwayFromWallSeconds = 2.75;
+    public static double shootParkDriveAwayFromWallSeconds = 3.25;
 
-    public static double shootParkSpinToLoadingZoneSeconds = 1.5;
-    public static double shootParkDriveToLoadingZoneSeconds = 1.5;
+    public static double shootParkSpinToLoadingZoneSeconds = 0.7;
+    public static double shootParkDriveToLoadingZoneSeconds = 1.2;
     public static boolean showTiming = false;
     public static boolean enableGraphing = false;
 

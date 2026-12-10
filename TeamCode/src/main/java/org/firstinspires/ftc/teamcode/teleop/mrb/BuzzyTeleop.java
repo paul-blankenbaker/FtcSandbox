@@ -21,6 +21,12 @@ public class BuzzyTeleop extends OpMode {
     }
 
     @Override
+    public void start() {
+        robot.stop();
+        robot.setFlowerBarPosition(Buzzy.FlowerBarPosition.UP);
+    }
+
+    @Override
     public void loop() {
         robot.update();
         robot.drive(gamepad1, telemetry);
@@ -51,10 +57,8 @@ public class BuzzyTeleop extends OpMode {
     private void updateIntakeControl() {
         // Currently, you can stop it with either button, but this means to reverse the direction
         // requires 2 clicks - need to decide if that's a good approach or not
-        if (gamepad1.a) {
-            robot.intakeFlowerFlick();
-        } else if (gamepad1.aWasReleased()) {
-            robot.intakePullIn();
+        if (gamepad1.aWasPressed()) {
+            robot.toggleFlowerBarPosition();
         } else if (gamepad1.leftBumperWasPressed()) {
             if (robot.isIntakeRunning()) {
                 robot.intakeStop();

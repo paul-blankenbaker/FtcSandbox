@@ -104,12 +104,20 @@ public abstract class BuzzyAutonBase extends OpMode {
         });
     }
 
-    protected CommandTree driveStraightTimed(double driveTimeSeconds) {
+    protected CommandTree driveForwardTimed(double driveTimeSeconds) {
         return driveVoltsTime(BuzzyAutonConfig.driveStraightVolts, BuzzyAutonConfig.driveStraightVolts, driveTimeSeconds);
     }
 
-    protected CommandTree driveRotateTimed(double driveTimeSeconds) {
+    protected CommandTree driveBackwardTimed(double driveTimeSeconds) {
+        return driveVoltsTime(-BuzzyAutonConfig.driveStraightVolts, -BuzzyAutonConfig.driveStraightVolts, driveTimeSeconds);
+    }
+
+    protected CommandTree rotateRightTimed(double driveTimeSeconds) {
         return driveVoltsTime(BuzzyAutonConfig.driveSpinVolts, -BuzzyAutonConfig.driveSpinVolts, driveTimeSeconds);
+    }
+
+    protected CommandTree rotateLeftTimed(double driveTimeSeconds) {
+        return driveVoltsTime(-BuzzyAutonConfig.driveSpinVolts, BuzzyAutonConfig.driveSpinVolts, driveTimeSeconds);
     }
 
     protected Command waitForShooterSpinUp() {

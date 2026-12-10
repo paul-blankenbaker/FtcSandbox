@@ -11,9 +11,9 @@ public class BuzzyShootPark extends BuzzyAutonBase {
     @Override
     protected CommandTree createAutonStateTree() {
         CommandTree shoot = new CommandTree(shootBallSequence());
-        CommandTree driveUnderHive = driveStraightTimed(BuzzyAutonConfig.shootParkDriveAwayFromWallSeconds);
-        CommandTree spinToLoadingZone = driveRotateTimed(BuzzyAutonConfig.shootParkSpinToLoadingZoneSeconds);
-        CommandTree driveToLoadingZone = driveRotateTimed(BuzzyAutonConfig.shootParkDriveToLoadingZoneSeconds);
+        CommandTree driveUnderHive = driveForwardTimed(BuzzyAutonConfig.shootParkDriveAwayFromWallSeconds);
+        CommandTree spinToLoadingZone = rotateLeftTimed(BuzzyAutonConfig.shootParkSpinToLoadingZoneSeconds);
+        CommandTree driveToLoadingZone = driveForwardTimed(BuzzyAutonConfig.shootParkDriveToLoadingZoneSeconds);
 
         // After shooting, drive under hive, turn towards loading zone and drive to loading zone
         shoot.setNextState(driveUnderHive);
