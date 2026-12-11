@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.teleop.mrb;
 
 import com.acmerobotics.dashboard.FtcDashboard;
 import com.acmerobotics.dashboard.telemetry.MultipleTelemetry;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
@@ -9,6 +10,7 @@ import org.firstinspires.ftc.teamcode.robots.Buzzy;
 import org.firstinspires.ftc.teamcode.robots.BuzzyConfig;
 
 @TeleOp(name = "Mr B: Buzzy Teleop", group = "Robot")
+@Disabled
 public class BuzzyTeleop extends OpMode {
     private Buzzy robot;
 
